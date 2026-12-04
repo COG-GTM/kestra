@@ -320,10 +320,14 @@ public abstract class AbstractJdbcRepository {
      * @return the list of fetched results
      */
     protected ArrayListTotal<Map<String, Object>> fetchSeekStep(SelectSeekStepN<Record> selectSeekStep, @Nullable Pageable pageable) {
+        if (pageable == null || pageable.getSize() == -1) {
+            List<Map<String, Object>> results = selectSeekStep.fetch().intoMaps();
+            return new ArrayListTotal<>(results, results.size());
+        }
 
         int totalCount = DSL.using(selectSeekStep.configuration())
             .fetchCount(selectSeekStep);
-        var results = (pageable != null && pageable.getSize() != -1 ? selectSeekStep.limit(pageable.getSize()).offset(pageable.getOffset() - pageable.getSize()) : selectSeekStep).fetch()
+        var results = selectSeekStep.limit(pageable.getSize()).offset(pageable.getOffset() - pageable.getSize()).fetch()
             .intoMaps();
 
         return new ArrayListTotal<>(results, totalCount);
